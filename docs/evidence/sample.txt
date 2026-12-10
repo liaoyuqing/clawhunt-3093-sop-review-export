@@ -1,0 +1,11 @@
+﻿xlsx: E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.xlsx  bytes=11526
+zip : E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.zip  bytes=1901
+rows: total=61
+  概览: rows=2 numeric_cols=['实例总数', '完成实例数', '超时实例数', '跳过步骤数', '平均完成时长(分钟)', '超时率(%)']
+  步骤明细: rows=54 numeric_cols=['步骤序号', '耗时(分钟)']
+  跳过原因分布: rows=2 numeric_cols=['次数', '占比(%)', '涉及实例数']
+  超时实例清单: rows=3 numeric_cols=['超时分钟数']
+sheetnames: ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
+耗时(分钟) 列：54 个数值单元格，SUM=469
+expectation: {'overview_rows': 2, 'step_rows': 54, 'skip_rows': 2, 'timeout_rows': 3, 'timeout_minutes_total': 90, 'step_duration_sum': 469, 'instance_total': 9, 'instances_done': 7, 'instances_timeout': 2, 'skipped_steps': 4, 'total_rows': 61}
+zip entries: ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']

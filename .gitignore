@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local state / not for VCS
+*.db
+*.sqlite3
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local object-storage staging area (dev only)
+.var/

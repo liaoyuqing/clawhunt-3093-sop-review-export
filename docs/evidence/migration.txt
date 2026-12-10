@@ -1,0 +1,10 @@
+$ SOP_EXPORT_DATABASE_URL=sqlite+pysqlite:///…/migration_probe.db alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 352b07f97e6f, initial sop review export schema
+
+$ python check_tables.py migration_probe.db
+tables: ['alembic_version', 'sop_export_jobs', 'sop_instance_steps', 'sop_instances', 'sop_templates']
+alembic_version: 352b07f97e6f
+
+（以上为真实控制台输出，仅去掉 PowerShell 对 stderr 的 NativeCommandError 包装。）

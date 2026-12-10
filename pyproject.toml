@@ -1,0 +1,9 @@
+[project]
+name = "sop-review-export"
+version = "1.0.0"
+description = "SOP 复盘数据包异步导出（xlsx / csv）"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

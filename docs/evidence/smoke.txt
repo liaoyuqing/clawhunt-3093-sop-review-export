@@ -1,0 +1,19 @@
+﻿POST /api/sop-review/exports -> 202
+{
+  "export_id": "73c1d48b-d81e-4ffb-b08b-fc21757e5261",
+  "status": "queued",
+  "format": "xlsx",
+  "template_id": "tpl-0001",
+  "version_no": null,
+  "date_from": "2026-11-01T00:00:00",
+  "date_to": "2026-11-30T23:59:59",
+  "estimated_rows": 61,
+  "row_limit": 50000,
+  "status_url": "/api/sop-review/exports/73c1d48b-d81e-4ffb-b08b-fc21757e5261"
+}
+GET  /api/sop-review/exports/{id} -> 200
+{"status": "done", "rows": 61, "file_name": "sop-review-73c1d48b-d81e-4ffb-b08b-fc21757e5261.xlsx", "file_size_bytes": 11526, "download_expires_in_seconds": 86399}
+xlsx bytes = 11526 sheets = ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
+步骤明细 rows = 54 耗时(分钟) SUM = 469 numeric cells = 54
+csv zip bytes = 1901 entries = ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']
+SMOKE OK: status/done download/xlsx|zip 四表/数值求和 全部通过
