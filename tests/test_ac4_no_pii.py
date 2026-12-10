@@ -104,6 +104,16 @@ def test_csv_zip_headers_and_values_contain_no_pii(dataset):
             scan_values(lines, f"csv/{sheet}")
 
 
+def test_dataset_keys_contain_no_pii(dataset):
+    """数据层兜底：即使取数阶段就漏进了字段，列名本身也不得出现敏感词。"""
+
+    for sheet, rows in dataset.items():
+        for row in rows:
+            keys = " ".join(row.keys())
+            for term in FORBIDDEN_HEADER_TERMS:
+                assert term not in keys, f"{sheet} 的数据集字段出现敏感词「{term}」"
+
+
 def test_pii_scanner_catches_a_deliberate_leak(dataset):
     """反例：如果真把 PII 塞进导出，扫描器必须能抓到（防止测试假绿）。"""
 

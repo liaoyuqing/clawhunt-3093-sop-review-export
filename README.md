@@ -14,7 +14,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/generate_sample.py   # 重新生成 samples/ 下的样例文件
-pytest -q                           # 77 条用例
+pytest -q                           # 78 条用例
 uvicorn app.main:app --reload       # http://127.0.0.1:8000/docs
 ```
 
@@ -163,7 +163,7 @@ app/
   seed.py               虚构数据工厂（样例与测试共用）
 scripts/generate_sample.py  生成 samples/ 下的样例 xlsx / zip
 samples/                样例文件（虚构数据）
-tests/                  77 条 pytest 用例
+tests/                  78 条 pytest 用例
 alembic/                初始迁移
 ```
 
