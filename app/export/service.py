@@ -197,7 +197,7 @@ class ExportService:
         key = object_key(job.id, rendered.file_name)
         self.storage.put(key, rendered.data, rendered.content_type)
 
-        finished = utcnow()
+        finished = utcnow().replace(microsecond=0)
         job.status = EXPORT_STATUS_DONE
         job.rows_exported = rendered.rows
         job.object_key = key
@@ -244,6 +244,7 @@ class ExportService:
                     max(1, remaining if remaining is not None else self.settings.link_ttl_seconds),
                     job.org_id,
                     job.site_id or "",
+                    expires_at=job.download_expires_at,
                 )
                 expires_in = remaining
 

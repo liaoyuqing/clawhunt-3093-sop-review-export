@@ -37,7 +37,12 @@ class StorageBackend(Protocol):
     def get(self, key: str) -> bytes: ...
 
     def presign_get(
-        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""
+        self,
+        key: str,
+        ttl_seconds: int,
+        org_id: str = "",
+        site_id: str = "",
+        expires_at: datetime | None = None,
     ) -> tuple[str, datetime]: ...
 
 
@@ -86,9 +91,14 @@ class LocalStorage:
         return hmac.new(self.signing_secret.encode(), message, hashlib.sha256).hexdigest()
 
     def presign_get(
-        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""
+        self,
+        key: str,
+        ttl_seconds: int,
+        org_id: str = "",
+        site_id: str = "",
+        expires_at: datetime | None = None,
     ) -> tuple[str, datetime]:
-        expires_at = _utcnow() + timedelta(seconds=ttl_seconds)
+        expires_at = expires_at or (_utcnow() + timedelta(seconds=ttl_seconds))
         epoch = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
         query = urlencode(
             {
@@ -155,7 +165,12 @@ class S3Storage:
         return _hmac(k_service, "aws4_request")
 
     def presign_get(
-        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""  # noqa: ARG002
+        self,
+        key: str,
+        ttl_seconds: int,
+        org_id: str = "",
+        site_id: str = "",
+        expires_at: datetime | None = None,  # noqa: ARG002 - S3 以 TTL 为准
     ) -> tuple[str, datetime]:
         ttl = max(1, min(int(ttl_seconds), PRESIGN_MAX_SECONDS))
         now = datetime.now(timezone.utc)

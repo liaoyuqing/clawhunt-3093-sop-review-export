@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, quote, urlparse
 
 import pytest
@@ -100,7 +100,15 @@ def test_link_does_not_get_extended_by_repeated_status_calls(client, headers, se
     service.run(export_id)
     first = _get(client, headers, export_id)
     second = _get(client, headers, export_id)
-    assert first["download_expires_at"] == second["download_expires_at"]
+
+    first_exp = parse_qs(urlparse(first["download_url"]).query)["exp"][0]
+    second_exp = parse_qs(urlparse(second["download_url"]).query)["exp"][0]
+    assert first_exp == second_exp  # URL 的到期时刻固定，不随查询时间漂移
+
+    expires_at = datetime.fromtimestamp(int(first_exp), tz=timezone.utc).replace(tzinfo=None)
+    assert datetime.fromisoformat(first["download_expires_at"]) == expires_at
+    assert datetime.fromisoformat(second["download_expires_at"]) == expires_at
+    assert 0 < second["download_expires_in_seconds"] <= 86400
     assert second["download_expires_in_seconds"] <= first["download_expires_in_seconds"]
 
 
