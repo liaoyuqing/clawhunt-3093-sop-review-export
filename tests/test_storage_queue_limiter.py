@@ -44,6 +44,7 @@ def test_s3_settings_read_from_env_only():
         "SOP_EXPORT_S3_REGION": "cn-north-1",
         "SOP_EXPORT_QUEUE": "redis",
         "SOP_EXPORT_REDIS_URL": "redis://cache:6379/1",
+        "SOP_EXPORT_SIGNING_SECRET": "env-test-" + "y" * 32,
     }
     settings = load_settings(env)
     assert settings.bucket == "<bucket>"

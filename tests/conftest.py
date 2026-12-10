@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
+os.environ.setdefault("SOP_EXPORT_SIGNING_SECRET", "unit-test-" + "x" * 32)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -26,7 +29,7 @@ DEV_ENV = {
     "SOP_EXPORT_DATABASE_URL": "sqlite+pysqlite:///:memory:",
     "SOP_EXPORT_STORAGE": "local",
     "SOP_EXPORT_QUEUE": "memory",
-    "SOP_EXPORT_SIGNING_SECRET": "unit-test-signing-secret",
+    "SOP_EXPORT_SIGNING_SECRET": "unit-test-" + "x" * 32,
     "SOP_EXPORT_PUBLIC_BASE_URL": "http://testserver",
     "SOP_EXPORT_LINK_TTL_SECONDS": "86400",
     "SOP_EXPORT_ROW_LIMIT": "50000",

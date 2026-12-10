@@ -10,7 +10,6 @@
 from __future__ import annotations
 
 import os
-import secrets
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Mapping
@@ -128,9 +127,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     )
     local_dir = Path(env.get("SOP_EXPORT_LOCAL_DIR", ".var/objects"))
     signing_secret = env.get("SOP_EXPORT_SIGNING_SECRET", "")
-    if not signing_secret:
-        # 开发兜底：进程内随机密钥，重启后旧链接失效（README 已说明生产必须显式配置）
-        signing_secret = secrets.token_urlsafe(32)
+    if len(signing_secret) < 32:
+        raise ConfigError(
+            "SOP_EXPORT_SIGNING_SECRET is required: set it in the environment (min 32 chars)"
+        )
 
     return Settings(
         database_url=database_url,

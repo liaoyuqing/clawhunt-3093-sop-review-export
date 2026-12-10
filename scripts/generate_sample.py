@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -61,8 +62,8 @@ def main() -> int:
     zip_path = SAMPLES / "sop-review-sample.zip"
     zip_path.write_bytes(render_csv_zip(dataset))
 
-    print(f"xlsx: {xlsx_path}  bytes={xlsx_path.stat().st_size}")
-    print(f"zip : {zip_path}  bytes={zip_path.stat().st_size}")
+    print(f"xlsx: {xlsx_path}  bytes={xlsx_path.stat().st_size}  sha256={hashlib.sha256(xlsx_path.read_bytes()).hexdigest()}")
+    print(f"zip : {zip_path}  bytes={zip_path.stat().st_size}  sha256={hashlib.sha256(zip_path.read_bytes()).hexdigest()}")
     print(f"rows: total={total_rows(dataset)}")
     for sheet in SHEET_ORDER:
         print(f"  {sheet}: rows={len(dataset[sheet])} numeric_cols={numeric_headers(sheet)}")

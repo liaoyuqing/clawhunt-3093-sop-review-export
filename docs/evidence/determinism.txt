@@ -1,0 +1,20 @@
+﻿pytest -q -s tests/test_byte_determinism.py:
+CASE xlsx_sha256=8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1
+CASE csv_zip_sha256=40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90
+1 passed, 1 warning in 0.12s
+
+generate_sample run 1:
+xlsx: E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.xlsx  bytes=11544  sha256=8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1
+zip : E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.zip  bytes=1901  sha256=40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90
+generate_sample run 2:
+xlsx: E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.xlsx  bytes=11544  sha256=8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1
+zip : E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.zip  bytes=1901  sha256=40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90
+
+smoke run 1:
+xlsx bytes = 11544 sha256 = 8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1 sheets = ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
+csv zip bytes = 1901 sha256 = 40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90 entries = ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']
+SMOKE OK: status/done download/xlsx|zip 四表/数值求和 全部通过
+smoke run 2:
+xlsx bytes = 11544 sha256 = 8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1 sheets = ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
+csv zip bytes = 1901 sha256 = 40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90 entries = ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']
+SMOKE OK: status/done download/xlsx|zip 四表/数值求和 全部通过

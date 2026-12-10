@@ -14,8 +14,15 @@ python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/generate_sample.py   # 重新生成 samples/ 下的样例文件
-pytest -q                           # 82 条用例
+pytest -q                           # 86 条用例
 uvicorn app.main:app --reload       # http://127.0.0.1:8000/docs
+```
+
+启动前必须设置 `SOP_EXPORT_SIGNING_SECRET`（至少 32 字符，无默认值）：
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"   # 生成一个
+set SOP_EXPORT_SIGNING_SECRET=<上一步的值>                      # PowerShell；bash 用 export
 ```
 
 默认配置是 SQLite 内存库 + 本地目录存储 + 内存队列（任务只入队、不执行，便于测试断言）。
@@ -63,7 +70,7 @@ curl -s -X POST http://127.0.0.1:8000/api/sop-review/exports ^
 
 仅本地存储后端使用的签名下载入口。令牌形如
 `?key=…&exp=…&org_id=…&site_id=…&sig=…`，HMAC 签名范围是
-`key|exp|org_id|site_id`：**先按 key 查任务归属，再验签**，因此即使拿到别的租户的
+`object_key + exp + org_id + site_id`（`object_key = exports/{export_id}/{file_name}`，因此绑定导出单、租户与过期时间）：**先按 key 查任务归属，再验签**，因此即使拿到别的租户的
 正确签名，服务层也会以 403 `EXPORT_FORBIDDEN` 拒绝；签名被改 403
 `DOWNLOAD_LINK_INVALID`，exp 过期 410 `DOWNLOAD_LINK_EXPIRED`。响应固定带
 `Content-Disposition: attachment; filename="…"; filename*=UTF-8''…`（回退名只留
@@ -89,6 +96,7 @@ curl -s -X POST http://127.0.0.1:8000/api/sop-review/exports ^
 - xlsx：数值列写成真正的数值单元格（`#,##0` / `#,##0.00`），Excel 里可直接 SUM；
 - csv：4 个同名 csv（`概览.csv` 等）打成 zip，utf-8-sig 编码（Excel 双击不乱码），
   数值列写纯数字文本；
+- **字节确定**：文档属性 `created/modified` 固定为 2026-01-01、zip 条目时间戳固定为 1980-01-01，xlsx 保存后统一经 `normalize_zip` 重打包；同一数据集重复导出的 xlsx / csv zip 的 sha256 完全一致（见 `docs/evidence/determinism.txt`）；
 - 行数口径 = 四张表数据行数之和（不含表头），与 50000 行上限同一口径；
 - 导出白名单**不包含**会员手机号、证件号等字段；源表 `sop_instances` 里故意保留
   虚构的 `member_phone` / `member_id_card`，用来证明「有敏感列可选但没选」。
@@ -145,7 +153,7 @@ SOP_EXPORT_QUEUE=redis python -m app.export.worker
 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `SOP_EXPORT_DATABASE_URL` / `DATABASE_URL` | `sqlite+pysqlite:///:memory:` | 生产用 PostgreSQL，并由 Alembic 迁移建表 |
-| `SOP_EXPORT_SIGNING_SECRET` | 随机（重启失效） | 本地存储后端的链接签名密钥，生产必须显式配置 |
+| `SOP_EXPORT_SIGNING_SECRET` | **必填**（无默认值） | 下载链接签名密钥，至少 32 字符；缺失或过短启动直接抛 `ConfigError`。生成：`python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `SOP_EXPORT_PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | 拼接下载链接 |
 | `SOP_EXPORT_LINK_TTL_SECONDS` | `86400` | 下载链接有效期（24 小时） |
 | `SOP_EXPORT_ROW_LIMIT` | `50000` | 单次导出行数上限 |
@@ -170,7 +178,7 @@ app/
   seed.py               虚构数据工厂（样例与测试共用）
 scripts/generate_sample.py  生成 samples/ 下的样例 xlsx / zip
 samples/                样例文件（虚构数据）
-tests/                  82 条 pytest 用例
+tests/                  86 条 pytest 用例
 alembic/                初始迁移
 ```
 
@@ -216,12 +224,15 @@ pytest -q
 | AC | 用例文件 |
 | --- | --- |
 | AC1 四表 xlsx + 中文列名 + 数值列可求和 + 样例不过期 | `tests/test_ac1_sample_xlsx.py`、`tests/test_writer_edge_cases.py` |
+| 同一数据集两次导出字节一致 | `tests/test_byte_determinism.py` |
 | AC1 csv 4 文件 zip | `tests/test_csv_zip.py` |
 | AC2 提交 422 / 执行期兜底 | `tests/test_ac2_row_limit.py`、`tests/test_export_status_download.py` |
 | AC3 并发第 3 个被拒、席位释放 | `tests/test_ac3_concurrency.py` |
 | AC4 表头与值都不含敏感字段（xlsx + csv） | `tests/test_ac4_no_pii.py` |
 | API 参数校验、状态机、下载签名 | `tests/test_export_api.py`、`tests/test_export_status_download.py` |
 | 队列 / 存储 / 限额单元语义 | `tests/test_storage_queue_limiter.py` |
+| 字节确定性（两次导出 sha256 相同） | `tests/test_byte_determinism.py` |
+| 签名密钥必填（缺失/31 字符失败，显式生效） | `tests/test_config_secret.py` |
 
 ## 10. 已知边界
 

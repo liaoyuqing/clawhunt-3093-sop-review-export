@@ -1,6 +1,6 @@
-python.exe : E:\AI接单\Clawhunt-5\delivery\work\3093\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecatio
+﻿python.exe : E:\AI接单\Clawhunt-5\delivery\work\3093\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecatio
 nWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-At line:12 char:1
+At line:3 char:1
 + & 'E:\AI接单\Clawhunt-5\delivery\work\3093\.venv\Scripts\python.exe' sc ...
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (E:\AI接单\Clawhun...ttpx2` instead.:String) [], RemoteException
@@ -9,7 +9,7 @@ At line:12 char:1
   from starlette.testclient import TestClient as TestClient  # noqa
 POST /api/sop-review/exports -> 202
 {
-  "export_id": "abd29622-fa5c-49af-8eb2-c93f48e872d8",
+  "export_id": "a69290dc-a5f4-4970-8ec6-76262c714523",
   "status": "queued",
   "format": "xlsx",
   "template_id": "tpl-0001",
@@ -18,11 +18,11 @@ POST /api/sop-review/exports -> 202
   "date_to": "2026-11-30T23:59:59",
   "estimated_rows": 61,
   "row_limit": 50000,
-  "status_url": "/api/sop-review/exports/abd29622-fa5c-49af-8eb2-c93f48e872d8"
+  "status_url": "/api/sop-review/exports/a69290dc-a5f4-4970-8ec6-76262c714523"
 }
 GET  /api/sop-review/exports/{id} -> 200
-{"status": "done", "rows": 61, "file_name": "sop-review-abd29622-fa5c-49af-8eb2-c93f48e872d8.xlsx", "file_size_bytes": 11525, "download_expires_in_seconds": 86399}
-xlsx bytes = 11525 sheets = ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
+{"status": "done", "rows": 61, "file_name": "sop-review-a69290dc-a5f4-4970-8ec6-76262c714523.xlsx", "file_size_bytes": 11544, "download_expires_in_seconds": 86399}
+xlsx bytes = 11544 sha256 = 8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1 sheets = ['概览', '步骤明细', '跳过原因分布', '超时实例清单']
 步骤明细 rows = 54 耗时(分钟) SUM = 469 numeric cells = 54
-csv zip bytes = 1901 entries = ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']
+csv zip bytes = 1901 sha256 = 40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90 entries = ['概览.csv', '步骤明细.csv', '跳过原因分布.csv', '超时实例清单.csv']
 SMOKE OK: status/done download/xlsx|zip 四表/数值求和 全部通过

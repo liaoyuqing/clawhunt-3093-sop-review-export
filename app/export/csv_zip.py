@@ -56,8 +56,9 @@ def render_csv_zip(dataset: Mapping[str, list[Mapping[str, Any]]]) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for sheet_name in SHEET_ORDER:
-            info = zipfile.ZipInfo(f"{sheet_name}.csv")
+            info = zipfile.ZipInfo(f"{sheet_name}.csv", date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o600 << 16
             archive.writestr(info, csv_bytes(sheet_name, list(dataset.get(sheet_name, []))))
     return buffer.getvalue()
 

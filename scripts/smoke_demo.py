@@ -8,8 +8,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -17,6 +19,8 @@ from urllib.parse import urlparse
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+
+os.environ.setdefault("SOP_EXPORT_SIGNING_SECRET", "smoke-test-" + "x" * 32)
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -47,7 +51,7 @@ def main() -> int:
             "SOP_EXPORT_LOCAL_DIR": str(Path(tmp) / "objects"),
             "SOP_EXPORT_QUEUE": "memory",
             "SOP_EXPORT_INLINE_SYNC": "1",
-            "SOP_EXPORT_SIGNING_SECRET": "smoke-secret",
+            "SOP_EXPORT_SIGNING_SECRET": "smoke-test-" + "x" * 32,
             "SOP_EXPORT_PUBLIC_BASE_URL": "http://testserver",
         })
         app = create_app(settings)
@@ -79,7 +83,7 @@ def main() -> int:
 
         data = _download(client, body["download_url"])
         wb = load_workbook(io.BytesIO(data))
-        print("xlsx bytes =", len(data), "sheets =", wb.sheetnames)
+        print("xlsx bytes =", len(data), "sha256 =", hashlib.sha256(data).hexdigest(), "sheets =", wb.sheetnames)
         assert list(wb.sheetnames) == list(SHEET_ORDER)
         steps = wb["步骤明细"]
         duration_idx = headers("步骤明细").index("耗时(分钟)") + 1
@@ -96,7 +100,8 @@ def main() -> int:
         body = client.get(f"/api/sop-review/exports/{export_id}", headers=HEADERS).json()
         assert body["status"] == "done" and body["file_name"].endswith(".zip")
         zip_bytes = _download(client, body["download_url"])
-        print("csv zip bytes =", len(zip_bytes), "entries =", zip_entry_names(zip_bytes))
+        print("csv zip bytes =", len(zip_bytes), "sha256 =", hashlib.sha256(zip_bytes).hexdigest(),
+              "entries =", zip_entry_names(zip_bytes))
         assert len(zip_entry_names(zip_bytes)) == 4
 
         print("SMOKE OK: status/done download/xlsx|zip 四表/数值求和 全部通过")

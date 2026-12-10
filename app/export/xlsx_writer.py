@@ -7,6 +7,8 @@ openpyxl 才会把单元格标记为数值（data_type == "n"）。
 
 from __future__ import annotations
 
+import re
+import zipfile
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -31,6 +33,64 @@ HEADER_FONT = Font(color="FFFFFF", bold=True, size=11)
 THIN = Side(style="thin", color="BFBFBF")
 CELL_BORDER = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 BOOL_TEXT = {True: "是", False: "否"}
+
+# 字节确定性：文档属性与 zip 时间戳都固定，保证同一数据集两次导出的 sha256 相同。
+FIXED_DOC_DATETIME = datetime(2026, 1, 1, 0, 0, 0)
+FIXED_ZIP_DATE_TIME = (1980, 1, 1, 0, 0, 0)
+PRODUCER = "sop-review-export"
+FIXED_W3CDTF = b"2026-01-01T00:00:00Z"
+_CORE_MODIFIED = re.compile(rb"(<dcterms:modified[^>]*>)[^<]*(</dcterms:modified>)")
+
+
+def _fix_core_properties(data: bytes) -> bytes:
+    """openpyxl 在 save 时会把 modified 改成当前时间，这里覆盖回固定值。"""
+
+    return _CORE_MODIFIED.sub(rb"\g<1>" + FIXED_W3CDTF + rb"\g<2>", data)
+
+
+def normalize_zip(data: bytes) -> bytes:
+    """把 openpyxl / zipfile 产出的 zip 重打包成字节稳定的 zip。
+
+    - 所有条目时间戳固定为 1980-01-01（zip 能表示的最早时间）；
+    - 权限位固定 0o600；压缩算法固定 ZIP_DEFLATED；条目顺序沿用原顺序。
+    """
+
+    source = zipfile.ZipFile(BytesIO(data))
+    output = BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in source.namelist():
+            info = zipfile.ZipInfo(name, date_time=FIXED_ZIP_DATE_TIME)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o600 << 16
+            payload = source.read(name)
+            if name == "docProps/core.xml":
+                payload = _fix_core_properties(payload)
+            archive.writestr(info, payload)
+    return output.getvalue()
+
+
+def _new_workbook() -> Workbook:
+    wb = Workbook()
+    wb.remove(wb.active)
+    wb.properties.creator = PRODUCER
+    wb.properties.lastModifiedBy = PRODUCER
+    wb.properties.created = FIXED_DOC_DATETIME
+    wb.properties.modified = FIXED_DOC_DATETIME
+    return wb
+
+
+def build_workbook(dataset: Mapping[str, list[Mapping[str, Any]]]) -> Workbook:
+    wb = _new_workbook()
+    for sheet_name in SHEET_ORDER:
+        ws = wb.create_sheet(title=sheet_name)
+        _write_sheet(ws, sheet_name, list(dataset.get(sheet_name, [])))
+    return wb
+
+
+def workbook_bytes(dataset: Mapping[str, list[Mapping[str, Any]]]) -> bytes:
+    buffer = BytesIO()
+    build_workbook(dataset).save(buffer)
+    return normalize_zip(buffer.getvalue())
 
 
 def to_number(value: Any, kind: str) -> Any:
@@ -105,25 +165,11 @@ def write_workbook(dataset: Mapping[str, list[Mapping[str, Any]]], target: str |
 
     path = Path(target)
     path.parent.mkdir(parents=True, exist_ok=True)
-
-    wb = Workbook()
-    # Workbook() 自带一个空 sheet，用它当第一个工作表，避免多余的 "Sheet"
-    wb.remove(wb.active)
-    for sheet_name in SHEET_ORDER:
-        ws = wb.create_sheet(title=sheet_name)
-        _write_sheet(ws, sheet_name, list(dataset.get(sheet_name, [])))
-    wb.save(str(path))
+    path.write_bytes(workbook_bytes(dataset))
     return path
 
 
 def render_xlsx(dataset: Mapping[str, list[Mapping[str, Any]]]) -> bytes:
     """内存渲染，供后台任务上传对象存储；与落盘版本逐字节同构（同一套写入逻辑）。"""
 
-    wb = Workbook()
-    wb.remove(wb.active)
-    for sheet_name in SHEET_ORDER:
-        ws = wb.create_sheet(title=sheet_name)
-        _write_sheet(ws, sheet_name, list(dataset.get(sheet_name, [])))
-    buffer = BytesIO()
-    wb.save(buffer)
-    return buffer.getvalue()
+    return workbook_bytes(dataset)
