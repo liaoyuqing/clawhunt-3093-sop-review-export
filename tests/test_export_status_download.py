@@ -7,9 +7,10 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from datetime import timedelta, timezone
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import pytest
 from openpyxl import load_workbook
@@ -121,9 +122,16 @@ def test_expired_link_returns_410_and_status_flags_expiry(
     # 伪造一个签名正确但 exp 已过的令牌，验证端点自己的过期判定（410）。
     storage = app.state.storage
     past = int((utcnow() - timedelta(minutes=1)).replace(tzinfo=timezone.utc).timestamp())
-    sig = storage.sign(job.object_key, past)
+    sig = storage.sign(job.object_key, past, job.org_id, job.site_id or "")
     expired = client.get(
-        f"{BASE}/download", params={"key": job.object_key, "exp": past, "sig": sig}
+        f"{BASE}/download",
+        params={
+            "key": job.object_key,
+            "exp": past,
+            "org_id": job.org_id,
+            "site_id": job.site_id or "",
+            "sig": sig,
+        },
     )
     assert expired.status_code == 410
     assert expired.json()["code"] == "DOWNLOAD_LINK_EXPIRED"
@@ -145,6 +153,77 @@ def test_tampered_signature_is_rejected(client, headers, seeded, service):
     response = _download(client, tampered)
     assert response.status_code == 403
     assert response.json()["code"] == "DOWNLOAD_LINK_INVALID"
+
+
+def test_download_security_headers(client, headers, seeded, service):
+    """下载响应必须带防嗅探 / 防渲染 / 不缓存头，文件名按附件处理。"""
+
+    export_id = _submit(client, headers)
+    service.run(export_id)
+    body = _get(client, headers, export_id)
+    response = _download(client, body["download_url"])
+    assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["content-security-policy"] == "default-src 'none'; sandbox"
+    assert response.headers["cache-control"] == "private, no-store"
+    disposition = response.headers["content-disposition"]
+    assert disposition.startswith('attachment; filename="')
+    assert "filename*=UTF-8''" in disposition
+
+
+def test_content_disposition_sanitizes_and_encodes_filename(
+    client, headers, seeded, service, session
+):
+    """file_name 可含中文/引号/CRLF：回退只留 ascii，filename* 做 percent 编码。"""
+
+    export_id = _submit(client, headers)
+    service.run(export_id)
+    body = _get(client, headers, export_id)
+    job = session.get(SopExportJob, export_id)
+    evil = '复盘"报告\r\n.xlsx'
+    job.file_name = evil
+    session.commit()
+
+    response = _download(client, body["download_url"])
+    assert response.status_code == 200
+    disposition = response.headers["content-disposition"]
+    assert "\r" not in disposition and "\n" not in disposition
+    assert f"filename*=UTF-8''{quote(evil, safe='')}" in disposition
+    fallback = disposition.split('filename="', 1)[1].split('"', 1)[0]
+    assert re.fullmatch(r"[A-Za-z0-9._-]+", fallback)
+
+
+def test_download_token_is_bound_to_org(client, headers, seeded, service, session, app):
+    """签名正确但租户不匹配：服务层先查归属，仍 403。"""
+
+    export_id = _submit(client, headers)
+    service.run(export_id)
+    job = session.get(SopExportJob, export_id)
+    expires = int((utcnow() + timedelta(minutes=5)).replace(tzinfo=timezone.utc).timestamp())
+    forged = app.state.storage.sign(job.object_key, expires, "other-org", job.site_id or "")
+    response = client.get(
+        f"{BASE}/download",
+        params={
+            "key": job.object_key,
+            "exp": expires,
+            "org_id": "other-org",
+            "site_id": job.site_id or "",
+            "sig": forged,
+        },
+    )
+    assert response.status_code == 403
+    assert response.json()["code"] == "EXPORT_FORBIDDEN"
+
+
+def test_download_requires_tenant_params(client, headers, seeded, service):
+    export_id = _submit(client, headers)
+    service.run(export_id)
+    body = _get(client, headers, export_id)
+    parsed = urlparse(body["download_url"])
+    query = {k: v[0] for k, v in parse_qs(parsed.query).items()}
+    query.pop("org_id")
+    response = client.get(parsed.path, params=query)
+    assert response.status_code == 422
 
 
 def test_failed_export_reports_reason_without_link(client, headers, seeded, service, app):
@@ -205,5 +284,5 @@ def test_rerun_is_idempotent(client, headers, seeded, service, session):
 
 
 def test_download_rejects_unknown_key(client, headers):
-    response = client.get(BASE + "/download?key=exports/none/x.xlsx&exp=1&sig=abc")
+    response = client.get(BASE + "/download?key=exports/none/x.xlsx&exp=1&org_id=org-x&sig=abc")
     assert response.status_code in (403, 410)

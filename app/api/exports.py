@@ -8,6 +8,9 @@
 
 from __future__ import annotations
 
+import re
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.deps import CurrentUser, get_current_user
@@ -17,6 +20,15 @@ from app.export.schemas import ExportAcceptedResponse, ExportCreateRequest, Expo
 router = APIRouter(prefix="/api/sop-review", tags=["SOP 复盘导出"])
 
 _MIME_BY_SUFFIX = {".xlsx": XLSX_MIME, ".zip": CSV_ZIP_MIME}
+_ASCII_FALLBACK_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _content_disposition(file_name: str) -> str:
+    """ascii 回退 + RFC 5987 filename*；CR/LF/引号在回退里剔除，编码后不可能注入。"""
+
+    fallback = _ASCII_FALLBACK_RE.sub("_", file_name).strip("._-") or "download"
+    encoded = quote(file_name, safe="")
+    return f'attachment; filename="{fallback}"; filename*=UTF-8\'\'{encoded}'
 
 
 def _service(request: Request):
@@ -43,15 +55,22 @@ def download_export(
     request: Request,
     key: str = Query(..., description="对象 key"),
     exp: int = Query(..., description="过期时间（epoch 秒）"),
+    org_id: str = Query(..., description="令牌所属租户（参与签名）"),
+    site_id: str = Query(default="", description="令牌所属门店（参与签名，可为空）"),
     sig: str = Query(..., description="HMAC 签名"),
 ) -> Response:
-    data, file_name = _service(request).download(key, exp, sig)
+    data, file_name = _service(request).download(key, exp, sig, org_id, site_id)
     suffix = "." + file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
     media_type = _MIME_BY_SUFFIX.get(suffix, "application/octet-stream")
     return Response(
         content=data,
         media_type=media_type,
-        headers={"Content-Disposition": f'attachment; filename="{file_name}"'},
+        headers={
+            "Content-Disposition": _content_disposition(file_name),
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "Cache-Control": "private, no-store",
+        },
     )
 
 

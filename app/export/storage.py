@@ -36,7 +36,9 @@ class StorageBackend(Protocol):
 
     def get(self, key: str) -> bytes: ...
 
-    def presign_get(self, key: str, ttl_seconds: int) -> tuple[str, datetime]: ...
+    def presign_get(
+        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""
+    ) -> tuple[str, datetime]: ...
 
 
 def _safe_key(key: str) -> str:
@@ -78,21 +80,31 @@ class LocalStorage:
     def exists(self, key: str) -> bool:
         return self._path(key).exists()
 
-    # —— 链接签名 ——
-    def sign(self, key: str, expires_at_epoch: int) -> str:
-        message = f"{key}\n{expires_at_epoch}".encode()
+    # —— 链接签名（令牌绑定租户，越权 key 即使签名正确也过不了服务层归属校验）——
+    def sign(self, key: str, expires_at_epoch: int, org_id: str = "", site_id: str = "") -> str:
+        message = f"{key}\n{expires_at_epoch}\n{org_id}\n{site_id}".encode()
         return hmac.new(self.signing_secret.encode(), message, hashlib.sha256).hexdigest()
 
-    def presign_get(self, key: str, ttl_seconds: int) -> tuple[str, datetime]:
+    def presign_get(
+        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""
+    ) -> tuple[str, datetime]:
         expires_at = _utcnow() + timedelta(seconds=ttl_seconds)
         epoch = int(expires_at.replace(tzinfo=timezone.utc).timestamp())
-        query = urlencode({"key": key, "exp": epoch, "sig": self.sign(key, epoch)})
+        query = urlencode(
+            {
+                "key": key,
+                "exp": epoch,
+                "org_id": org_id,
+                "site_id": site_id,
+                "sig": self.sign(key, epoch, org_id, site_id),
+            }
+        )
         return f"{self.public_base_url}{DOWNLOAD_PATH}?{query}", expires_at
 
-    def verify(self, key: str, exp: int, sig: str) -> None:
+    def verify(self, key: str, exp: int, sig: str, org_id: str = "", site_id: str = "") -> None:
         if exp < int(_utcnow().replace(tzinfo=timezone.utc).timestamp()):
             raise DownloadLinkExpired("下载链接已过期（有效期 24 小时），请重新发起导出。")
-        if not hmac.compare_digest(self.sign(key, int(exp)), str(sig)):
+        if not hmac.compare_digest(self.sign(key, int(exp), org_id, site_id), str(sig)):
             raise DownloadLinkInvalid("下载链接签名无效。")
 
 
@@ -142,7 +154,9 @@ class S3Storage:
         k_service = _hmac(k_region, "s3")
         return _hmac(k_service, "aws4_request")
 
-    def presign_get(self, key: str, ttl_seconds: int) -> tuple[str, datetime]:
+    def presign_get(
+        self, key: str, ttl_seconds: int, org_id: str = "", site_id: str = ""  # noqa: ARG002
+    ) -> tuple[str, datetime]:
         ttl = max(1, min(int(ttl_seconds), PRESIGN_MAX_SECONDS))
         now = datetime.now(timezone.utc)
         amz_date = now.strftime("%Y%m%dT%H%M%SZ")

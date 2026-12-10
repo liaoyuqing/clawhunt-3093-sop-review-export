@@ -240,7 +240,10 @@ class ExportService:
                 remaining = int((job.download_expires_at - now).total_seconds()) if job.download_expires_at else None
                 # 预签名不缓存到 DB：每次按「固定到期时刻」重算剩余秒数，保证不续期
                 download_url, _ = self.storage.presign_get(
-                    job.object_key, max(1, remaining if remaining is not None else self.settings.link_ttl_seconds)
+                    job.object_key,
+                    max(1, remaining if remaining is not None else self.settings.link_ttl_seconds),
+                    job.org_id,
+                    job.site_id or "",
                 )
                 expires_in = remaining
 
@@ -269,14 +272,31 @@ class ExportService:
         }
 
     # —— 下载（本地存储后端）——
-    def download(self, key: str, exp: int, sig: str) -> tuple[bytes, str]:
+    def download(
+        self, key: str, exp: int, sig: str, org_id: str, site_id: str = ""
+    ) -> tuple[bytes, str]:
+        """先按 object_key 查任务归属，再验签；越权 key 签名再对也 403。"""
+
         if not isinstance(self.storage, LocalStorage):
             raise DownloadLinkInvalid(
                 "当前部署使用对象存储预签名直连链接，请直接访问 download_url。"
             )
-        self.storage.verify(key, exp, sig)
-        file_name = key.rsplit("/", 1)[-1]
-        return self.storage.get(key), file_name
+        session = self.session_factory()
+        try:
+            job = session.execute(
+                select(SopExportJob).where(
+                    SopExportJob.object_key == key,
+                    SopExportJob.deleted_at.is_(None),
+                )
+            ).scalar_one_or_none()
+        finally:
+            session.close()
+        if job is None:
+            raise DownloadLinkInvalid("下载链接无效。")
+        if job.org_id != org_id or (job.site_id or "") != (site_id or ""):
+            raise ExportForbidden("下载链接不属于该租户，已拒绝。")
+        self.storage.verify(key, exp, sig, job.org_id, job.site_id or "")
+        return self.storage.get(key), job.file_name or key.rsplit("/", 1)[-1]
 
     # —— 工具 ——
     def _active_count(self, session: Session, user_id: str) -> int:

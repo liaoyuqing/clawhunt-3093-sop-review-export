@@ -14,7 +14,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/generate_sample.py   # 重新生成 samples/ 下的样例文件
-pytest -q                           # 78 条用例
+pytest -q                           # 82 条用例
 uvicorn app.main:app --reload       # http://127.0.0.1:8000/docs
 ```
 
@@ -61,9 +61,16 @@ curl -s -X POST http://127.0.0.1:8000/api/sop-review/exports ^
 
 ### GET /api/sop-review/exports/download
 
-仅本地存储后端使用的签名下载入口（HMAC + exp）。生产用 S3 时下载直连对象存储的
-预签名 URL，不会经过本服务。签名错误 403 `DOWNLOAD_LINK_INVALID`，过期 410
-`DOWNLOAD_LINK_EXPIRED`。
+仅本地存储后端使用的签名下载入口。令牌形如
+`?key=…&exp=…&org_id=…&site_id=…&sig=…`，HMAC 签名范围是
+`key|exp|org_id|site_id`：**先按 key 查任务归属，再验签**，因此即使拿到别的租户的
+正确签名，服务层也会以 403 `EXPORT_FORBIDDEN` 拒绝；签名被改 403
+`DOWNLOAD_LINK_INVALID`，exp 过期 410 `DOWNLOAD_LINK_EXPIRED`。响应固定带
+`Content-Disposition: attachment; filename="…"; filename*=UTF-8''…`（回退名只留
+`[A-Za-z0-9._-]`，CR/LF/引号不会进入头）、`X-Content-Type-Options: nosniff`、
+`Content-Security-Policy: default-src 'none'; sandbox`、`Cache-Control: private, no-store`。
+生产用 S3 时下载直连对象存储的预签名 URL，不经过本服务；下载链接是不记名能力令牌，
+24 小时内可重放是其语义，因此服务不缓存、不让浏览器内联渲染。
 
 错误码：401 缺身份头、403 无权限/签名错、404 任务不存在、410 链接过期、
 422 参数或行数超限、429 并发超限（带 `Retry-After: 30`）。
@@ -163,7 +170,7 @@ app/
   seed.py               虚构数据工厂（样例与测试共用）
 scripts/generate_sample.py  生成 samples/ 下的样例 xlsx / zip
 samples/                样例文件（虚构数据）
-tests/                  78 条 pytest 用例
+tests/                  82 条 pytest 用例
 alembic/                初始迁移
 ```
 

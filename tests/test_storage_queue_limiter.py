@@ -89,15 +89,19 @@ def test_local_storage_roundtrip_and_signature(tmp_path):
     storage.put("exports/x/a.xlsx", b"hello", "application/octet-stream")
     assert storage.get("exports/x/a.xlsx") == b"hello"
 
-    url, expires_at = storage.presign_get("exports/x/a.xlsx", 86400)
+    url, expires_at = storage.presign_get("exports/x/a.xlsx", 86400, "org-a", "site-1")
     query = parse_qs(urlparse(url).query)
     key, exp, sig = query["key"][0], int(query["exp"][0]), query["sig"][0]
-    storage.verify(key, exp, sig)  # 不抛即通过
+    org, site = query["org_id"][0], query["site_id"][0]
+    assert (org, site) == ("org-a", "site-1")
+    storage.verify(key, exp, sig, org, site)  # 不抛即通过
 
     with pytest.raises(DownloadLinkInvalid):
-        storage.verify(key, exp, "0" * 64)
+        storage.verify(key, exp, "0" * 64, org, site)
+    with pytest.raises(DownloadLinkInvalid):
+        storage.verify(key, exp, sig, "org-b", site)  # 签名绑定租户
     with pytest.raises(DownloadLinkExpired):
-        storage.verify(key, 1, sig)
+        storage.verify(key, 1, sig, org, site)
 
 
 def test_local_storage_blocks_path_traversal(tmp_path):
