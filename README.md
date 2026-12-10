@@ -14,7 +14,7 @@ python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/generate_sample.py   # 重新生成 samples/ 下的样例文件
-pytest -q                           # 86 条用例
+pytest -q                           # 90 条用例
 uvicorn app.main:app --reload       # http://127.0.0.1:8000/docs
 ```
 
@@ -178,7 +178,7 @@ app/
   seed.py               虚构数据工厂（样例与测试共用）
 scripts/generate_sample.py  生成 samples/ 下的样例 xlsx / zip
 samples/                样例文件（虚构数据）
-tests/                  86 条 pytest 用例
+tests/                  90 条 pytest 用例
 alembic/                初始迁移
 ```
 
@@ -233,6 +233,7 @@ pytest -q
 | 队列 / 存储 / 限额单元语义 | `tests/test_storage_queue_limiter.py` |
 | 字节确定性（两次导出 sha256 相同） | `tests/test_byte_determinism.py` |
 | 签名密钥必填（缺失/31 字符失败，显式生效） | `tests/test_config_secret.py` |
+| 下载头注入：回退名白名单 + RFC 5987 编码 + 端到端响应头 | `tests/test_download_header.py` |
 
 ## 10. 已知边界
 

@@ -1,0 +1,10 @@
+$ .venv\Scripts\python.exe -m pytest -q tests/test_download_header.py
+4 passed, 1 warning in 0.15s
+
+direct: _content_disposition(name)
+'a"b\r\nc;d.xlsx' -> attachment; filename="a_b_c_d.xlsx"; filename*=UTF-8''a%22b%0D%0Ac%3Bd.xlsx
+'复盘报告.xlsx' -> attachment; filename="xlsx"; filename*=UTF-8''%E5%A4%8D%E7%9B%98%E6%8A%A5%E5%91%8A.xlsx
+'' -> attachment; filename="download"; filename*=UTF-8''
+
+断言：header.count('"') == 2；CR/LF 不存在；';' 只出现 2 次（两个参数分隔符）；
+fallback 匹配 ^[A-Za-z0-9._-]+$；filename* 解码等于原名；空名 fallback == 'download'。
