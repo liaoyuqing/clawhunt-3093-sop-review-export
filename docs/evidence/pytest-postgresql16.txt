@@ -1,0 +1,21 @@
+server_version: PostgreSQL 16.16
+database: clawhunt3093 | port: 5433
+pgvector available: 0.8.7
+============================= test session starts =============================
+collected 90 items
+
+tests\test_ac1_sample_xlsx.py .............                              [ 14%]
+tests\test_ac2_row_limit.py ....                                         [ 18%]
+tests\test_ac3_concurrency.py ......                                     [ 25%]
+tests\test_ac4_no_pii.py ......                                          [ 32%]
+tests\test_byte_determinism.py .                                         [ 33%]
+tests\test_config_secret.py ...                                          [ 36%]
+tests\test_csv_zip.py ....                                               [ 41%]
+tests\test_download_header.py ....                                       [ 45%]
+tests\test_export_api.py .................                               [ 64%]
+tests\test_export_status_download.py ..............                      [ 80%]
+tests\test_migration.py ..                                               [ 82%]
+tests\test_storage_queue_limiter.py ...........                          [ 94%]
+tests\test_writer_edge_cases.py .....                                    [100%]
+
+======================= 90 passed in 192.25s (0:03:12) ========================

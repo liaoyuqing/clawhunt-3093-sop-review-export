@@ -89,12 +89,16 @@ def count_rows(session: Session, query: ExportQuery) -> int:
         select(func.count()).select_from(_step_select(query).where(SopInstanceStep.is_timeout.is_(True)).subquery())
     ).scalar_one()
 
+    # 同一个表达式对象同时用于 SELECT 与 GROUP BY：SQLAlchemy 才会复用同一个绑定
+    # 参数。若两处各写一次 coalesce()，PostgreSQL 会得到两个不同的占位符
+    # （$1 / $2），报 "column ... must appear in the GROUP BY clause"（SQLite 不校验）。
+    reason = func.coalesce(SopInstanceStep.skip_reason, UNKNOWN_REASON)
     skip_groups = session.execute(
         select(func.count()).select_from(
             _step_select(query)
             .where(SopInstanceStep.is_skipped.is_(True))
-            .with_only_columns(func.coalesce(SopInstanceStep.skip_reason, UNKNOWN_REASON).label("reason"))
-            .group_by(func.coalesce(SopInstanceStep.skip_reason, UNKNOWN_REASON))
+            .with_only_columns(reason.label("reason"))
+            .group_by(reason)
             .subquery()
         )
     ).scalar_one()

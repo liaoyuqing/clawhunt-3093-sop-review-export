@@ -152,7 +152,7 @@ SOP_EXPORT_QUEUE=redis python -m app.export.worker
 
 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `SOP_EXPORT_DATABASE_URL` / `DATABASE_URL` | `sqlite+pysqlite:///:memory:` | 生产用 PostgreSQL，并由 Alembic 迁移建表 |
+| `SOP_EXPORT_DATABASE_URL` / `DATABASE_URL` | `sqlite+pysqlite:///:memory:` | 本地默认 SQLite；CI/验收用 PostgreSQL 16（pgvector）+ Alembic 建表，见 `docs/evidence/alembic-postgresql16-head.txt` |
 | `SOP_EXPORT_SIGNING_SECRET` | **必填**（无默认值） | 下载链接签名密钥，至少 32 字符；缺失或过短启动直接抛 `ConfigError`。生成：`python -c "import secrets; print(secrets.token_urlsafe(32))"` |
 | `SOP_EXPORT_PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | 拼接下载链接 |
 | `SOP_EXPORT_LINK_TTL_SECONDS` | `86400` | 下载链接有效期（24 小时） |
@@ -211,13 +211,29 @@ alembic/                初始迁移
 SOP_EXPORT_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<db> alembic upgrade head
 ```
 
-SQLite 下应用启动会自动建表（仅开发/测试）；生产（PostgreSQL）由 Alembic 迁移建表。
+本地默认 SQLite：应用启动会自动建表（仅开发/测试）。CI/验收使用 PostgreSQL 16（pgvector）：
+先用 `alembic upgrade head` 建表，再跑同一套 pytest 用例；服务启动不会在 PostgreSQL 上建表。
+实跑日志：`docs/evidence/alembic-postgresql16-head.txt`、`docs/evidence/pytest-postgresql16.txt`。
 
 ## 9. 测试
+
+### 9.1 本地默认（SQLite）
 
 ```bash
 pytest -q
 ```
+
+### 9.2 CI / 验收（PostgreSQL 16 + pgvector）
+
+```bash
+export SOP_EXPORT_DATABASE_URL="postgresql+psycopg://<user>:<password>@<host>:<port>/<db>"
+alembic upgrade head          # 目标库建表（head = 352b07f97e6f）
+pytest -q                     # 同一套 90 条用例，断言无需改动
+```
+
+`tests/conftest.py` 优先读环境变量 `SOP_EXPORT_DATABASE_URL`：未设置时维持内存 SQLite
+（每个用例一个全新库）；指向 PostgreSQL 时，每个用例开始前 `TRUNCATE` 四张业务表，
+保持「每个用例一个干净库」的等价起点。SQLite 与 PostgreSQL 16 两种跑法都是 90 条全绿。
 
 覆盖关系（每条 AC 至少一条可失败断言）：
 

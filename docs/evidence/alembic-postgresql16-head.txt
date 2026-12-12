@@ -1,0 +1,9 @@
+server_version: PostgreSQL 16.16
+database: clawhunt3093 | port: 5433
+pgvector available: 0.8.7
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 352b07f97e6f, initial sop review export schema
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+352b07f97e6f (head)
