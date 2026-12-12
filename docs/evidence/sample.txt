@@ -1,5 +1,5 @@
-﻿xlsx: E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.xlsx  bytes=11544  sha256=8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1
-zip : E:\AI接单\Clawhunt-5\delivery\work\3093\repo\samples\sop-review-sample.zip  bytes=1901  sha256=40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90
+xlsx: samples/sop-review-sample.xlsx  bytes=11544  sha256=8c45d8936bbc01d1dc85e9170cbb605ce7797908043d7685ac3e6357823098f1
+zip : samples/sop-review-sample.zip  bytes=1901  sha256=40e5dc6a0454c3df9246dc51e2788f11f1f4ceb90245140f81d7cc1d2452ad90
 rows: total=61
   概览: rows=2 numeric_cols=['实例总数', '完成实例数', '超时实例数', '跳过步骤数', '平均完成时长(分钟)', '超时率(%)']
   步骤明细: rows=54 numeric_cols=['步骤序号', '耗时(分钟)']

@@ -214,6 +214,8 @@ SOP_EXPORT_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<db> alemb
 本地默认 SQLite：应用启动会自动建表（仅开发/测试）。CI/验收使用 PostgreSQL 16（pgvector）：
 先用 `alembic upgrade head` 建表，再跑同一套 pytest 用例；服务启动不会在 PostgreSQL 上建表。
 实跑日志：`docs/evidence/alembic-postgresql16-head.txt`、`docs/evidence/pytest-postgresql16.txt`。
+`docs/evidence/` 下所有日志都是在仓库根目录用相对路径重跑命令得到的原始输出（`scripts/generate_sample.py` 也只打印
+`samples/…` 相对路径），因此日志里不含本机绝对路径、用户名或口令。
 
 ## 9. 测试
 

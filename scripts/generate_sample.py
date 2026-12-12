@@ -62,8 +62,17 @@ def main() -> int:
     zip_path = SAMPLES / "sop-review-sample.zip"
     zip_path.write_bytes(render_csv_zip(dataset))
 
-    print(f"xlsx: {xlsx_path}  bytes={xlsx_path.stat().st_size}  sha256={hashlib.sha256(xlsx_path.read_bytes()).hexdigest()}")
-    print(f"zip : {zip_path}  bytes={zip_path.stat().st_size}  sha256={hashlib.sha256(zip_path.read_bytes()).hexdigest()}")
+    # 打印仓库内相对路径（samples/xxx），避免把本机绝对路径写进证据日志
+    xlsx_rel = xlsx_path.relative_to(ROOT).as_posix()
+    zip_rel = zip_path.relative_to(ROOT).as_posix()
+    print(
+        f"xlsx: {xlsx_rel}  bytes={xlsx_path.stat().st_size}  "
+        f"sha256={hashlib.sha256(xlsx_path.read_bytes()).hexdigest()}"
+    )
+    print(
+        f"zip : {zip_rel}  bytes={zip_path.stat().st_size}  "
+        f"sha256={hashlib.sha256(zip_path.read_bytes()).hexdigest()}"
+    )
     print(f"rows: total={total_rows(dataset)}")
     for sheet in SHEET_ORDER:
         print(f"  {sheet}: rows={len(dataset[sheet])} numeric_cols={numeric_headers(sheet)}")
